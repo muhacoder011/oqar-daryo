@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Oqar Daryo </title>
+<link rel="icon" type="image/png" href="logoim-modified.png">
+<style>
+:root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e2937;
+    --lived: #1e2937;
+    --remaining: #14b8a6;
+    --current: #fbbf24;
+    --accent: #14b8a6;
+    --input-bg: #ffffff;
+    --input-text: #1e2937;
+}
+.dark {
+    --bg: #0f172a;
+    --card: #1e2937;
+    --text: #e2e8f0;
+    --lived: #64748b;
+    --remaining: #2dd4bf;
+    --current: #fcd34d;
+    --accent: #2dd4bf;
+    --input-bg: #1e2937;
+    --input-text: #e2e8f0;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: 0.4s;
+}
+
+.wrapper { display: flex; height: 100vh; }
+
+.sidebar {
+    width: 340px;
+    background: var(--card);
+    padding: 30px 25px;
+    box-shadow: 4px 0 30px rgba(0,0,0,0.08);
+}
+
+.sidebar h1 {
+    margin: 0 0 25px 0;
+    color: var(--accent);
+    font-size: 28px;
+}
+
+.input-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.input-row label {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.input-row input[type="date"] {
+    flex: 1;
+    padding: 12px 14px;
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+    font-size: 16px;
+    background: var(--input-bg);
+    color: var(--input-text);
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 17px;
+    font-weight: 600;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+button:hover { background: #0f766e; }
+
+#info { 
+    margin-top: 25px; 
+    font-size: 17px; 
+    line-height: 1.7;
+    padding: 15px;
+    background: rgba(20, 184, 166, 0.08);
+    border-radius: 12px;
+}
+
+/* ===================== MAIN ===================== */
+.main { 
+    flex: 1; 
+    padding: 40px 30px; 
+    overflow: auto; 
+    display: flex;
+    gap: 15px;
+}
+
+/* Yillar chap tomonda (vertikal) */
+#years {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3.5px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #64748b;
+    min-width: 60px;
+    padding-top: 28px; /* haftalar raqamlari bilan moslashtirish */
+}
+
+#years div {
+    height: 22px;
+    line-height: 22px;
+    text-align: right;
+    padding-right: 8px;
+}
+
+/* Grid qismi */
+.grid-container {
+    display: flex;
+    flex-direction: column;
+    gap: 3.5px;
+}
+
+#weeks {
+    display: grid;
+    grid-template-columns: repeat(52, 22px);
+    gap: 3.5px;
+    justify-content: start;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 4px;
+}
+
+#grid {
+    display: grid;
+    grid-template-columns: repeat(52, 22px);
+    gap: 3.5px;
+    justify-content: start;
+}
+
+.box {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    position: relative;
+    transition: all 0.2s;
+    cursor: pointer;
+}
+
+.lived { background: var(--lived); }
+.remaining { background: var(--remaining); }
+.current { 
+    background: var(--current) !important; 
+    box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.6);
+    transform: scale(1.18);
+}
+
+.tooltip {
+    position: absolute;
+    bottom: 140%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.95);
+    color: white;
+    padding: 8px 14px;
+    font-size: 13px;
+    border-radius: 8px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.box:hover .tooltip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-8px);
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <h1>Oqar Daryo</h1>
+        
+        <div class="input-row">
+            <label>Tug‘ilgan sana:</label>
+            <input type="date" id="birth">
+        </div>
+        
+        <button onclick="calculate()">Hisobla</button>
+        
+        <div id="info"></div>
+        
+        <div id="toggle" onclick="toggleMode()">☀️ Light Mode</div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <!-- Yillar chap tomonda -->
+        <div id="years"></div>
+
+        <!-- O'ng tarafdagi grid -->
+        <div class="grid-container">
+            <div id="weeks"></div>
+            <div id="grid"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Yillar (chap tomonda)
+const yearsDiv = document.getElementById("years");
+for (let y = 1; y <= 80; y++) {
+    const el = document.createElement("div");
+    el.textContent = y + "-yil";
+    yearsDiv.appendChild(el);
+}
+
+// Haftalar raqamlari
+const weeksDiv = document.getElementById("weeks");
+for (let i = 1; i <= 52; i++) {
+    const el = document.createElement("div");
+    el.textContent = i;
+    weeksDiv.appendChild(el);
+}
+
+function toggleMode() {
+    document.body.classList.toggle("dark");
+    const toggle = document.getElementById("toggle");
+    toggle.textContent = document.body.classList.contains("dark") ? "☀️ Light Mode" : "🌙 Dark Mode";
+}
+
+function calculate() {
+    const birthInput = document.getElementById("birth").value;
+    if (!birthInput) {
+        alert("Iltimos, tug‘ilgan sanangizni kiriting!");
+        return;
+    }
+
+    const birthDate = new Date(birthInput);
+    const today = new Date();
+    
+    const diffDays = Math.floor((today - birthDate) / (1000 * 60 * 60 * 24));
+    const livedWeeks = Math.floor(diffDays / 7);
+    const totalWeeks = 80 * 52;
+    const percent = ((livedWeeks / totalWeeks) * 100).toFixed(1);
+
+    const grid = document.getElementById("grid");
+    const info = document.getElementById("info");
+
+    grid.innerHTML = "";
+    
+    info.innerHTML = `
+        <strong>Yashagan:</strong> ${livedWeeks} hafta<br>
+        <strong>Qolgan:</strong> ${totalWeeks - livedWeeks} hafta<br>
+        <span style="color:#64748b;">(${percent}% o‘tgan)</span>
+    `;
+
+    for (let i = 0; i < totalWeeks; i++) {
+        const box = document.createElement("div");
+        box.classList.add("box");
+
+        const year = Math.floor(i / 52) + 1;
+        const week = (i % 52) + 1;
+
+        const tooltip = document.createElement("div");
+        tooltip.classList.add("tooltip");
+        tooltip.textContent = `${year}-yil, ${week}-hafta`;
+        box.appendChild(tooltip);
+
+        if (i < livedWeeks) box.classList.add("lived");
+        else box.classList.add("remaining");
+
+        if (i === livedWeeks) box.classList.add("current");
+
+        if (week >= 49) {
+            if (i < livedWeeks) box.classList.add("lived");
+            else box.classList.add("remaining");
+        }
+
+        grid.appendChild(box);
+    }
+}
+
+// Misol
+window.onload = () => {
+    document.getElementById("birth").value = "2011-07-24";
+    calculate();
+};
+</script>
+</body>
+</html>
